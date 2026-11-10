@@ -6,8 +6,11 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {createExplosionLayout} from './explosion-layout';
 import {decodeModelResponse} from './model-download';
 import {PointerTap} from './pointer-tap';
+import {createPhysiologySystem,type PhysiologyMode} from './physiology';
 import {SYSTEMS,type Atlas,type SceneState} from './anatomy';
+
 interface Props {atlas:Atlas;state:SceneState;onSelect:(id:string)=>void;onProgress:(n:number)=>void;onError:(s:string)=>void}
+
 export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:Props){
  const host=useRef<HTMLDivElement>(null),latest=useRef(state),select=useRef(onSelect);
  latest.current=state;select.current=onSelect;
@@ -22,9 +25,13 @@ export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:P
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.005,100),controls=new OrbitControls(camera,renderer.domElement);
   camera.position.set(1.4,1.05,3.6);controls.target.set(0,.85,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.minDistance=.07;controls.maxDistance=40;controls.maxPolarAngle=Math.PI*.96;controls.addEventListener('change',()=>{dirty=true;});
   const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04);scene.environment=env.texture;room.dispose();pmrem.dispose();
+
+  // Enhanced lighting: hemisphere + key + rim + subtle fill
   scene.add(new T.HemisphereLight(0xffffff,0xa7acb2,1.05));
   const key=new T.DirectionalLight(0xfffaf4,2.3);key.position.set(-2,4,3);scene.add(key);
   const rim=new T.DirectionalLight(0xe9f0ff,1.8);rim.position.set(2,2,-3);scene.add(rim);
+  const fill=new T.DirectionalLight(0xd0e8ff,0.6);fill.position.set(0,-2,2);scene.add(fill);
+
   const ground=new T.Mesh(new T.CircleGeometry(30,96),new T.MeshStandardMaterial({color:0xd5d9dc,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.019;scene.add(ground);
   const platform=new T.Mesh(new T.CylinderGeometry(.68,.7,.028,100),new T.MeshStandardMaterial({color:0xeeeeec,metalness:.12,roughness:.67}));platform.position.y=-.016;scene.add(platform);
   const ring=new T.Mesh(new T.RingGeometry(.63,.632,128),new T.MeshBasicMaterial({color:0x8c969f,transparent:true,opacity:.4,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.001;scene.add(ring);
@@ -46,18 +53,51 @@ export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:P
    for(const t of targets){const dx=Math.max(t.left-x,0,x-t.right),dy=Math.max(t.top-y,0,y-t.bottom),distance=Math.hypot(dx,dy);if(distance>radius)continue;const candidate=distance+Math.hypot(t.x-x,t.y-y)*.025;if(candidate<score){score=candidate;best=t.index;}}
    return best;
   };
+
+  // Enhanced material with Fresnel rim-lighting, X-ray ghosting, and selection glow
   const materialFor=(system:string)=>{
-   const m=new T.MeshStandardMaterial({color:SYSTEMS.find(s=>s.id===system)?.color??'#aebbb8',metalness:.08,roughness:.53,side:T.DoubleSide,transparent:system==='integumentary',opacity:system==='integumentary'?.1:1,depthWrite:system!=='integumentary'});
+   const isInteg=system==='integumentary';
+   const m=new T.MeshStandardMaterial({color:SYSTEMS.find(s=>s.id===system)?.color??'#aebbb8',metalness:.08,roughness:.53,side:T.DoubleSide,transparent:true,opacity:isInteg?.1:1,depthWrite:!isInteg});
    m.onBeforeCompile=shader=>{
     shader.uniforms.partState={value:partTexture};shader.uniforms.selectionState={value:selectionTexture};shader.uniforms.stateWidth={value:width};
-    shader.vertexShader='attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; varying float partVisible; varying float partSelected;\n'+shader.vertexShader;
+    shader.uniforms.uCameraPos={value:camera.position};
+    shader.uniforms.uTime={value:0};
+    shader.uniforms.uGhostMode={value:0.0};
+
+    shader.vertexShader='attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; uniform vec3 uCameraPos; varying float partVisible; varying float partSelected; varying vec3 vWorldNormal; varying vec3 vWorldPos;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec2 stateUv = vec2((partIndex + 0.5) / stateWidth, 0.5); vec4 state = texture2D(partState, stateUv); transformed += state.xyz; partVisible = state.w; partSelected = texture2D(selectionState, stateUv).r;');
-    shader.fragmentShader='varying float partVisible; varying float partSelected;\n'+shader.fragmentShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWorldNormal = normalize((modelMatrix * vec4(transformedNormal, 0.0)).xyz); vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+
+    shader.fragmentShader='varying float partVisible; varying float partSelected; varying vec3 vWorldNormal; varying vec3 vWorldPos; uniform vec3 uCameraPos; uniform float uTime; uniform float uGhostMode;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif (partVisible < 0.5) discard;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.85, 0.78), partSelected * 0.75);');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+// Fresnel rim-lighting
+vec3 viewDir = normalize(uCameraPos - vWorldPos);
+float fresnel = pow(1.0 - max(dot(viewDir, vWorldNormal), 0.0), 3.0);
+vec3 rimColor = vec3(0.55, 0.85, 0.95);
+diffuseColor.rgb += rimColor * fresnel * 0.35;
+
+// Selected organ highlight glow
+if (partSelected > 0.5) {
+  vec3 selColor = vec3(0.42, 0.85, 0.78);
+  float pulse = 0.85 + 0.15 * sin(uTime * 3.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, selColor, 0.7 * pulse);
+  // Add glowing outline effect using fresnel
+  diffuseColor.rgb += selColor * fresnel * 0.6 * pulse;
+}
+
+// X-ray ghosting for unselected parts when ghost mode is on
+if (uGhostMode > 0.01 && partSelected < 0.5) {
+  diffuseColor.a *= mix(1.0, 0.12 + fresnel * 0.3, uGhostMode);
+}
+`);
    };materials.push(m);return m;
   };
   const mats=new Map(SYSTEMS.map(s=>[s.id,materialFor(s.id)]));
+
+  // Initialize physiology system
+  const physiology=createPhysiologySystem(scene);
+
   let loaded=0;
   const loadChunk=async(ci:number)=>{
    const chunk=atlas.chunks[ci],compressed=!!chunk.gzip&&typeof DecompressionStream!=='undefined';const response=await fetch(compressed?chunk.gzip!:chunk.url,{signal:abort.signal});const buffer=await decodeModelResponse(response,chunk.bytes,compressed);if(disposed)return;
@@ -94,9 +134,37 @@ export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:P
    if(found<0&&amount>.45)found=findTarget(e.clientX-rect.left,e.clientY-rect.top,e.pointerType==='touch'?24:16);if(found>=0){hover.hidden=true;select.current(atlas.parts[found].id);}
   };
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',cancel);
-  const clock=new T.Clock();let lastExtent=-1;
+  const clock=new T.Clock();let lastExtent=-1,elapsedTime=0;
   const animate=()=>{
    if(disposed)return;frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),s=latest.current;
+   elapsedTime+=dt;
+
+   // Update shader time uniform for animation effects
+   mats.forEach(m=>{
+    if(m instanceof T.MeshStandardMaterial && (m as T.MeshStandardMaterial & {userData?:{shader?:{uniforms:{uTime:{value:number};uGhostMode:{value:number}}}}}).userData?.shader){
+     // This path won't work easily with onBeforeCompile; we handle it below
+    }
+   });
+
+   // Update ghost mode and time on all materials via their compiled shaders
+   // The onBeforeCompile approach modifies the shader at compile time, so we need
+   // to update the uniforms on the material's shader directly
+   scene.traverse(o=>{
+    if(o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial){
+     const m=o.material as T.MeshStandardMaterial & {__shader?:{uniforms:{uTime:{value:number};uGhostMode:{value:number};uCameraPos:{value:T.Vector3}}}};
+     const sh=m.__shader;
+     if(sh){
+      sh.uniforms.uTime.value=elapsedTime;
+      sh.uniforms.uGhostMode.value=s.ghostMode?1.0:0.0;
+      sh.uniforms.uCameraPos.value=camera.position;
+     }
+    }
+   });
+
+   // Update physiology system
+   const physMode:PhysiologyMode=s.physiologyMode??'off';
+   physiology.update(dt,physMode,elapsedTime);
+
    const changed=lastState?.visible!==s.visible||lastState?.selected!==s.selected||lastState?.isolate!==s.isolate;
    const moving=Math.abs(amount-s.explode)>.0001;
    if(moving){amount=T.MathUtils.damp(amount,s.explode,8,dt);dirty=true;}
@@ -124,11 +192,26 @@ export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:P
     lastIsolate=isolateKey;
    }
    controls.enableRotate=amount<.8;controls.mouseButtons.LEFT=amount<.8?T.MOUSE.ROTATE:T.MOUSE.PAN;controls.touches.ONE=amount<.8?T.TOUCH.ROTATE:T.TOUCH.PAN;ground.visible=platform.visible=ring.visible=innerRing.visible=amount<.5&&!s.isolate;markers.visible=amount>.75;controls.autoRotate=s.rotate&&!s.isolate&&amount<.4;controls.autoRotateSpeed=.65;controls.update();if(controls.autoRotate)dirty=true;
+
+   // Always render when physiology is active (particles animate)
+   if(physMode!=='off')dirty=true;
+
    if(dirty){renderer.render(scene,camera);targets=[];if(amount>.45){const hasSolid=atlas.parts.some((p,i)=>p.system!=='integumentary'&&data[i*4+3]>.5);atlas.parts.forEach((p,i)=>{if(data[i*4+3]<.5||(hasSolid&&p.system==='integumentary'))return;let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;for(let corner=0;corner<8;corner++){projected.set(p.bounds[(corner&1)?1:0][0]+data[i*4],p.bounds[(corner&2)?1:0][1]+data[i*4+1],p.bounds[(corner&4)?1:0][2]+data[i*4+2]).project(camera);const x=(projected.x+1)*el.clientWidth/2,y=(1-projected.y)*el.clientHeight/2;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}projected.copy(centers[i]).add(new T.Vector3(data[i*4],data[i*4+1],data[i*4+2])).project(camera);if(projected.z< -1||projected.z>1)return;targets.push({index:i,x:(projected.x+1)*el.clientWidth/2,y:(1-projected.y)*el.clientHeight/2,left,right,top,bottom});});}dirty=false;}
 
-  };animate();
+  };
+
+  // Hook into onBeforeCompile to capture shader references for runtime uniform updates
+  mats.forEach(m=>{
+   const orig=m.onBeforeCompile;
+   m.onBeforeCompile=(shader:Parameters<typeof orig>[0],r:T.WebGLRenderer)=>{
+    orig.call(m,shader,r);
+    (m as T.MeshStandardMaterial & {__shader?:typeof shader}).__shader=shader;
+   };
+  });
+
+  animate();
   const contextLost=(e:Event)=>{e.preventDefault();onError('The 3D session was paused by your device. Reload to continue.');};renderer.domElement.addEventListener('webglcontextlost',contextLost);
-  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();controls.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o instanceof T.Mesh&&!geometries.includes(o.geometry)){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});env.dispose();partTexture.dispose();selectionTexture.dispose();markerGeometry.dispose();markerMaterial.dispose();hover.remove();renderer.dispose();renderer.domElement.remove();};
+  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();controls.dispose();physiology.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o instanceof T.Mesh&&!geometries.includes(o.geometry)){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});env.dispose();partTexture.dispose();selectionTexture.dispose();markerGeometry.dispose();markerMaterial.dispose();hover.remove();renderer.dispose();renderer.domElement.remove();};
  },[atlas]);
  return <div className="scene" ref={host}/>;
 }

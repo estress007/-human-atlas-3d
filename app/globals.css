@@ -86,3 +86,60 @@ h1 .edition{font-family:inherit;font-weight:500;font-size:10px;letter-spacing:.0
 @media(max-width:767px){body:has(.detail-sheet) .view-controls{visibility:hidden}}
 
 @media(max-height:600px) and (orientation:landscape){body:has(.detail-sheet) .bottom-dock{left:12px;right:324px;width:auto;transform:none;max-width:none;margin:0}}
+
+
+/* ===== Physiology Panel ===== */
+.physiology-panel{position:absolute;right:30px;top:94px;width:310px;border-radius:14px;padding:16px 18px 18px;z-index:20}
+.physiology-desc{font-size:12px;color:#75818d;margin:6px 0 14px;line-height:1.5}
+.physiology-modes{display:flex;flex-direction:column;gap:4px}
+.physiology-mode-btn{display:flex!important;align-items:center!important;gap:12px;text-align:left;padding:12px;border-radius:10px;border:1px solid #18253612;min-height:56px;width:100%;transition:all .18s}
+.physiology-mode-btn div{display:flex;flex-direction:column;gap:2px}
+.physiology-mode-btn strong{font-size:13px;font-weight:500;color:#364653}
+.physiology-mode-btn span{font-size:11px;color:#78838f}
+.physiology-mode-btn.active{background:#263b48;border-color:#263b48}
+.physiology-mode-btn.active strong,.physiology-mode-btn.active span,.physiology-mode-btn.active svg{color:white!important}
+.physiology-options{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid #18253612}
+.ghost-toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:#596a79;padding:6px 0}
+.ghost-toggle [data-slot=switch]{margin-left:auto}
+
+/* ===== Organ Inspector ===== */
+.organ-inspector{border:1px solid #18253612;border-radius:12px;padding:14px;margin:4px 0}
+.inspector-header{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.1em;color:#596a79;margin-bottom:10px;text-transform:uppercase}
+.inspector-tabs{display:flex;gap:2px;background:#edf0f2;border-radius:8px;padding:2px;margin-bottom:12px}
+.inspector-tabs button{flex:1;font-size:11px;padding:6px 4px;border-radius:6px;color:#697582;font-weight:500;min-height:32px}
+.inspector-tabs button.active{background:white;color:#233644;box-shadow:0 1px 3px #18253612}
+.inspector-content{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b9c3cc transparent}
+.layer-card{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #18253608}
+.layer-card:last-child{border-bottom:0}
+.layer-indicator{width:8px;min-width:8px;border-radius:4px;align-self:stretch}
+.layer-card strong{font-size:12px;font-weight:500;color:#364653;display:block}
+.layer-depth{font-size:10px;color:#87929d;margin-left:6px}
+.layer-card p{font-size:11px;color:#66727f;line-height:1.5;margin:3px 0 0}
+.cell-card{padding:8px 0;border-bottom:1px solid #18253608}
+.cell-card:last-child{border-bottom:0}
+.cell-card strong{font-size:12px;font-weight:500;color:#364653;display:block;margin-bottom:3px}
+.cell-card p{font-size:11px;color:#66727f;line-height:1.5;margin:0}
+.cell-function{margin-top:4px!important}
+.cell-function em{font-style:normal;color:#475665;font-weight:500}
+.mechanism-overview{font-size:12px;color:#536475;line-height:1.6;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid #18253612}
+.mechanism-step{display:flex;gap:10px;padding:6px 0}
+.step-number{width:22px;height:22px;min-width:22px;display:flex;align-items:center;justify-content:center;background:#263b48;color:white;font-size:10px;font-weight:600;border-radius:50%;margin-top:2px}
+.mechanism-step strong{font-size:12px;font-weight:500;color:#364653;display:block;margin-bottom:2px}
+.mechanism-step p{font-size:11px;color:#66727f;line-height:1.5;margin:0}
+
+/* Physiology active indicator */
+.physiology-indicator{position:absolute;top:32px;right:170px;display:flex;align-items:center;gap:6px;font-size:11px;color:#458a85;padding:8px 12px;background:#ffffff99;border:1px solid #458a8530;border-radius:8px;pointer-events:none}
+.physiology-indicator .pulse-dot{width:6px;height:6px;background:#458a85;border-radius:50%;animation:pulse-glow 1.5s ease-in-out infinite}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 4px #458a8540}50%{box-shadow:0 0 12px #458a85}}
+
+/* Mobile responsive for new panels */
+@media(max-width:767px){
+ .physiology-panel{top:max(108px,calc(env(safe-area-inset-top) + 90px));left:12px;right:12px;width:auto;z-index:40}
+ .physiology-mode-btn{min-height:52px}
+ .organ-inspector{padding:10px}
+ .inspector-content{max-height:180px}
+ .inspector-tabs button{min-height:36px;font-size:12px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .physiology-panel{top:72px;width:310px;left:auto;right:12px}
+}
