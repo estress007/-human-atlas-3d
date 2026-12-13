@@ -1,0 +1,20 @@
+{
+  "name": "Human Atlas — 3D Anatomy & Physiology",
+  "short_name": "Human Atlas",
+  "description": "Interactive 3D human anatomy explorer with live physiology simulations. Explore 2,234 body parts across 15 systems.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f4f4",
+  "theme_color": "#263b48",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["education", "medical"],
+  "lang": "en"
+}

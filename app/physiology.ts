@@ -50,123 +50,122 @@ function makeCardiovascularPaths(): { arterial: PathDef[]; venous: PathDef[] } {
   const arterial: PathDef[] = [];
   const venous: PathDef[] = [];
 
-  // Aorta arch → descending aorta
+  // Aorta arch → descending aorta (aligned to BodyParts3D heart & aorta bounds)
   arterial.push(buildPath([
-    new T.Vector3(0.05, 1.15, 0.08),
-    new T.Vector3(0.0, 1.25, 0.06),
-    new T.Vector3(-0.04, 1.30, 0.04),
-    new T.Vector3(0.0, 1.35, 0.0),
-    new T.Vector3(0.06, 1.30, -0.02),
-    new T.Vector3(0.04, 1.20, -0.01),
-    new T.Vector3(0.02, 1.05, 0.0),
-    new T.Vector3(0.01, 0.85, 0.02),
-    new T.Vector3(0.0, 0.65, 0.03),
-    new T.Vector3(0.0, 0.45, 0.02),
+    new T.Vector3(0.02, 1.31, 0.02),
+    new T.Vector3(0.01, 1.36, 0.01),
+    new T.Vector3(-0.02, 1.39, 0.0),
+    new T.Vector3(0.01, 1.40, -0.02),
+    new T.Vector3(0.02, 1.32, -0.03),
+    new T.Vector3(0.015, 1.18, -0.02),
+    new T.Vector3(0.01, 1.02, -0.01),
+    new T.Vector3(0.005, 0.88, 0.0),
+    new T.Vector3(0.0, 0.72, 0.01),
   ]));
 
-  // Left carotid
+  // Left carotid (anatomical left = +x)
   arterial.push(buildPath([
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(-0.06, 1.40, 0.03),
-    new T.Vector3(-0.08, 1.50, 0.02),
-    new T.Vector3(-0.06, 1.60, 0.01),
+    new T.Vector3(0.01, 1.38, 0.0),
+    new T.Vector3(0.03, 1.46, 0.0),
+    new T.Vector3(0.04, 1.54, 0.0),
+    new T.Vector3(0.03, 1.63, -0.01),
   ]));
 
-  // Right carotid
+  // Right carotid (anatomical right = -x)
   arterial.push(buildPath([
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.06, 1.40, 0.03),
-    new T.Vector3(0.08, 1.50, 0.02),
-    new T.Vector3(0.06, 1.60, 0.01),
+    new T.Vector3(-0.01, 1.38, 0.0),
+    new T.Vector3(-0.03, 1.46, 0.0),
+    new T.Vector3(-0.04, 1.54, 0.0),
+    new T.Vector3(-0.03, 1.63, -0.01),
   ]));
 
-  // Left subclavian → arm
+  // Right subclavian → arm (-x)
   arterial.push(buildPath([
-    new T.Vector3(-0.04, 1.30, 0.04),
-    new T.Vector3(-0.15, 1.28, 0.03),
-    new T.Vector3(-0.28, 1.20, 0.02),
-    new T.Vector3(-0.35, 1.05, 0.01),
-    new T.Vector3(-0.38, 0.85, 0.0),
+    new T.Vector3(-0.02, 1.39, 0.0),
+    new T.Vector3(-0.12, 1.38, 0.0),
+    new T.Vector3(-0.22, 1.30, -0.01),
+    new T.Vector3(-0.26, 1.12, -0.01),
+    new T.Vector3(-0.29, 0.90, 0.01),
   ]));
 
-  // Right subclavian → arm
+  // Left subclavian → arm (+x)
   arterial.push(buildPath([
-    new T.Vector3(0.06, 1.30, -0.02),
-    new T.Vector3(0.15, 1.28, 0.0),
-    new T.Vector3(0.28, 1.20, 0.01),
-    new T.Vector3(0.35, 1.05, 0.01),
-    new T.Vector3(0.38, 0.85, 0.0),
+    new T.Vector3(0.02, 1.39, 0.0),
+    new T.Vector3(0.12, 1.38, 0.0),
+    new T.Vector3(0.22, 1.30, -0.01),
+    new T.Vector3(0.26, 1.12, -0.01),
+    new T.Vector3(0.29, 0.90, 0.01),
   ]));
 
-  // Iliac left
+  // Iliac right (-x)
   arterial.push(buildPath([
-    new T.Vector3(0.0, 0.45, 0.02),
-    new T.Vector3(-0.06, 0.35, 0.02),
-    new T.Vector3(-0.10, 0.20, 0.01),
-    new T.Vector3(-0.12, 0.0, 0.01),
+    new T.Vector3(0.0, 0.72, 0.01),
+    new T.Vector3(-0.05, 0.62, 0.01),
+    new T.Vector3(-0.09, 0.42, 0.0),
+    new T.Vector3(-0.10, 0.12, 0.0),
   ]));
 
-  // Iliac right
+  // Iliac left (+x)
   arterial.push(buildPath([
-    new T.Vector3(0.0, 0.45, 0.02),
-    new T.Vector3(0.06, 0.35, 0.02),
-    new T.Vector3(0.10, 0.20, 0.01),
-    new T.Vector3(0.12, 0.0, 0.01),
+    new T.Vector3(0.0, 0.72, 0.01),
+    new T.Vector3(0.05, 0.62, 0.01),
+    new T.Vector3(0.09, 0.42, 0.0),
+    new T.Vector3(0.10, 0.12, 0.0),
   ]));
 
-  // Venous return paths (roughly mirrored, shifted slightly)
+  // Venous return paths
   venous.push(buildPath([
-    new T.Vector3(0.0, 0.45, -0.02),
-    new T.Vector3(0.01, 0.65, -0.03),
-    new T.Vector3(0.01, 0.85, -0.02),
-    new T.Vector3(0.02, 1.05, -0.01),
-    new T.Vector3(0.04, 1.15, 0.04),
-  ]));
-
-  venous.push(buildPath([
-    new T.Vector3(-0.06, 1.58, -0.01),
-    new T.Vector3(-0.07, 1.48, 0.0),
-    new T.Vector3(-0.05, 1.38, 0.01),
-    new T.Vector3(0.0, 1.28, 0.02),
-    new T.Vector3(0.04, 1.15, 0.04),
+    new T.Vector3(0.0, 0.72, -0.01),
+    new T.Vector3(-0.01, 0.90, -0.01),
+    new T.Vector3(-0.01, 1.06, 0.0),
+    new T.Vector3(-0.01, 1.20, 0.01),
+    new T.Vector3(0.01, 1.31, 0.02),
   ]));
 
   venous.push(buildPath([
-    new T.Vector3(0.06, 1.58, -0.01),
-    new T.Vector3(0.07, 1.48, 0.0),
-    new T.Vector3(0.05, 1.38, 0.01),
-    new T.Vector3(0.0, 1.28, 0.02),
-    new T.Vector3(0.04, 1.15, 0.04),
+    new T.Vector3(-0.04, 1.62, -0.02),
+    new T.Vector3(-0.04, 1.52, -0.01),
+    new T.Vector3(-0.03, 1.42, 0.0),
+    new T.Vector3(-0.01, 1.36, 0.01),
+    new T.Vector3(0.01, 1.31, 0.02),
   ]));
 
   venous.push(buildPath([
-    new T.Vector3(-0.36, 0.85, -0.02),
-    new T.Vector3(-0.33, 1.05, -0.01),
-    new T.Vector3(-0.26, 1.18, 0.0),
-    new T.Vector3(-0.14, 1.26, 0.02),
-    new T.Vector3(0.04, 1.15, 0.04),
+    new T.Vector3(0.04, 1.62, -0.02),
+    new T.Vector3(0.04, 1.52, -0.01),
+    new T.Vector3(0.03, 1.42, 0.0),
+    new T.Vector3(0.01, 1.36, 0.01),
+    new T.Vector3(0.01, 1.31, 0.02),
   ]));
 
   venous.push(buildPath([
-    new T.Vector3(0.36, 0.85, -0.02),
-    new T.Vector3(0.33, 1.05, -0.01),
-    new T.Vector3(0.26, 1.18, 0.0),
-    new T.Vector3(0.14, 1.26, 0.02),
-    new T.Vector3(0.04, 1.15, 0.04),
+    new T.Vector3(-0.28, 0.90, -0.01),
+    new T.Vector3(-0.25, 1.12, -0.02),
+    new T.Vector3(-0.21, 1.29, -0.01),
+    new T.Vector3(-0.11, 1.36, 0.01),
+    new T.Vector3(0.01, 1.31, 0.02),
   ]));
 
   venous.push(buildPath([
-    new T.Vector3(-0.11, 0.0, -0.01),
-    new T.Vector3(-0.09, 0.20, -0.01),
-    new T.Vector3(-0.05, 0.35, -0.02),
-    new T.Vector3(0.0, 0.45, -0.02),
+    new T.Vector3(0.28, 0.90, -0.01),
+    new T.Vector3(0.25, 1.12, -0.02),
+    new T.Vector3(0.21, 1.29, -0.01),
+    new T.Vector3(0.11, 1.36, 0.01),
+    new T.Vector3(0.01, 1.31, 0.02),
   ]));
 
   venous.push(buildPath([
-    new T.Vector3(0.11, 0.0, -0.01),
-    new T.Vector3(0.09, 0.20, -0.01),
-    new T.Vector3(0.05, 0.35, -0.02),
-    new T.Vector3(0.0, 0.45, -0.02),
+    new T.Vector3(-0.09, 0.12, -0.01),
+    new T.Vector3(-0.08, 0.42, -0.01),
+    new T.Vector3(-0.04, 0.62, -0.01),
+    new T.Vector3(0.0, 0.72, -0.01),
+  ]));
+
+  venous.push(buildPath([
+    new T.Vector3(0.09, 0.12, -0.01),
+    new T.Vector3(0.08, 0.42, -0.01),
+    new T.Vector3(0.04, 0.62, -0.01),
+    new T.Vector3(0.0, 0.72, -0.01),
   ]));
 
   return { arterial, venous };
@@ -176,79 +175,79 @@ function makeRespiratoryPaths(): { o2: PathDef[]; co2: PathDef[] } {
   const o2: PathDef[] = [];
   const co2: PathDef[] = [];
 
-  // Trachea → left main bronchus → branches
+  // Trachea → right lung (-x) & left lung (+x)
   o2.push(buildPath([
-    new T.Vector3(0.0, 1.45, 0.06),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(-0.04, 1.25, 0.03),
-    new T.Vector3(-0.10, 1.20, 0.02),
-    new T.Vector3(-0.14, 1.16, 0.01),
+    new T.Vector3(0.0, 1.48, 0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(-0.03, 1.32, -0.005),
+    new T.Vector3(-0.06, 1.26, 0.0),
+    new T.Vector3(-0.09, 1.18, 0.01),
   ]));
 
   o2.push(buildPath([
-    new T.Vector3(0.0, 1.45, 0.06),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(-0.04, 1.25, 0.03),
-    new T.Vector3(-0.08, 1.22, 0.04),
-    new T.Vector3(-0.12, 1.20, 0.05),
+    new T.Vector3(0.0, 1.48, 0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(-0.03, 1.33, 0.01),
+    new T.Vector3(-0.06, 1.30, 0.02),
+    new T.Vector3(-0.08, 1.25, 0.03),
   ]));
 
-  // Trachea → right main bronchus → branches
+  // Trachea → left lung (+x)
   o2.push(buildPath([
-    new T.Vector3(0.0, 1.45, 0.06),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.04, 1.26, 0.03),
-    new T.Vector3(0.10, 1.22, 0.02),
-    new T.Vector3(0.13, 1.18, 0.01),
+    new T.Vector3(0.0, 1.48, 0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.04, 1.33, -0.005),
+    new T.Vector3(0.07, 1.30, 0.0),
+    new T.Vector3(0.09, 1.24, 0.01),
   ]));
 
   o2.push(buildPath([
-    new T.Vector3(0.0, 1.45, 0.06),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.04, 1.26, 0.03),
-    new T.Vector3(0.08, 1.24, 0.04),
-    new T.Vector3(0.11, 1.22, 0.06),
+    new T.Vector3(0.0, 1.48, 0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.04, 1.34, 0.01),
+    new T.Vector3(0.07, 1.32, 0.02),
+    new T.Vector3(0.09, 1.28, 0.03),
   ]));
 
   // CO2 paths – reverse direction (alveoli → trachea → out)
   co2.push(buildPath([
-    new T.Vector3(-0.14, 1.16, 0.01),
-    new T.Vector3(-0.10, 1.20, 0.02),
-    new T.Vector3(-0.04, 1.25, 0.03),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.45, 0.06),
+    new T.Vector3(-0.09, 1.18, 0.01),
+    new T.Vector3(-0.06, 1.26, 0.0),
+    new T.Vector3(-0.03, 1.32, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.48, 0.01),
   ]));
 
   co2.push(buildPath([
-    new T.Vector3(-0.12, 1.20, 0.05),
-    new T.Vector3(-0.08, 1.22, 0.04),
-    new T.Vector3(-0.04, 1.25, 0.03),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.45, 0.06),
+    new T.Vector3(-0.08, 1.25, 0.03),
+    new T.Vector3(-0.06, 1.30, 0.02),
+    new T.Vector3(-0.03, 1.33, 0.01),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.48, 0.01),
   ]));
 
   co2.push(buildPath([
-    new T.Vector3(0.13, 1.18, 0.01),
-    new T.Vector3(0.10, 1.22, 0.02),
-    new T.Vector3(0.04, 1.26, 0.03),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.45, 0.06),
+    new T.Vector3(0.09, 1.24, 0.01),
+    new T.Vector3(0.07, 1.30, 0.0),
+    new T.Vector3(0.04, 1.33, -0.005),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.48, 0.01),
   ]));
 
   co2.push(buildPath([
-    new T.Vector3(0.11, 1.22, 0.06),
-    new T.Vector3(0.08, 1.24, 0.04),
-    new T.Vector3(0.04, 1.26, 0.03),
-    new T.Vector3(0.0, 1.30, 0.04),
-    new T.Vector3(0.0, 1.38, 0.05),
-    new T.Vector3(0.0, 1.45, 0.06),
+    new T.Vector3(0.09, 1.28, 0.03),
+    new T.Vector3(0.07, 1.32, 0.02),
+    new T.Vector3(0.04, 1.34, 0.01),
+    new T.Vector3(0.0, 1.36, -0.01),
+    new T.Vector3(0.0, 1.42, -0.005),
+    new T.Vector3(0.0, 1.48, 0.01),
   ]));
 
   return { o2, co2 };
@@ -257,82 +256,81 @@ function makeRespiratoryPaths(): { o2: PathDef[]; co2: PathDef[] } {
 function makeNervousPaths(): PathDef[] {
   const paths: PathDef[] = [];
 
-  // Spinal cord main
+  // Spinal cord main (starting from brain center ~1.62)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.45, -0.03),
-    new T.Vector3(0.0, 1.30, -0.04),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.48, -0.03),
+    new T.Vector3(0.0, 1.32, -0.04),
     new T.Vector3(0.0, 1.15, -0.04),
-    new T.Vector3(0.0, 1.00, -0.04),
+    new T.Vector3(0.0, 0.98, -0.04),
     new T.Vector3(0.0, 0.85, -0.03),
-    new T.Vector3(0.0, 0.70, -0.02),
-    new T.Vector3(0.0, 0.55, -0.01),
+    new T.Vector3(0.0, 0.72, -0.02),
   ]));
 
-  // Left brachial plexus
+  // Right brachial plexus (-x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.45, -0.03),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(-0.08, 1.26, -0.03),
-    new T.Vector3(-0.18, 1.20, -0.02),
-    new T.Vector3(-0.28, 1.10, -0.01),
-    new T.Vector3(-0.34, 0.95, 0.0),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.48, -0.03),
+    new T.Vector3(0.0, 1.38, -0.03),
+    new T.Vector3(-0.08, 1.36, -0.02),
+    new T.Vector3(-0.18, 1.30, -0.02),
+    new T.Vector3(-0.25, 1.14, -0.01),
+    new T.Vector3(-0.29, 0.92, 0.01),
   ]));
 
-  // Right brachial plexus
+  // Left brachial plexus (+x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.45, -0.03),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(0.08, 1.26, -0.03),
-    new T.Vector3(0.18, 1.20, -0.02),
-    new T.Vector3(0.28, 1.10, -0.01),
-    new T.Vector3(0.34, 0.95, 0.0),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.48, -0.03),
+    new T.Vector3(0.0, 1.38, -0.03),
+    new T.Vector3(0.08, 1.36, -0.02),
+    new T.Vector3(0.18, 1.30, -0.02),
+    new T.Vector3(0.25, 1.14, -0.01),
+    new T.Vector3(0.29, 0.92, 0.01),
   ]));
 
-  // Left sciatic
+  // Right sciatic (-x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(0.0, 1.00, -0.04),
-    new T.Vector3(0.0, 0.70, -0.02),
-    new T.Vector3(-0.04, 0.55, -0.02),
-    new T.Vector3(-0.08, 0.40, -0.01),
-    new T.Vector3(-0.10, 0.20, 0.0),
-    new T.Vector3(-0.10, 0.0, 0.01),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.32, -0.04),
+    new T.Vector3(0.0, 0.98, -0.04),
+    new T.Vector3(0.0, 0.78, -0.02),
+    new T.Vector3(-0.05, 0.65, -0.02),
+    new T.Vector3(-0.09, 0.45, -0.01),
+    new T.Vector3(-0.10, 0.22, 0.0),
+    new T.Vector3(-0.10, 0.04, 0.01),
   ]));
 
-  // Right sciatic
+  // Left sciatic (+x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(0.0, 1.00, -0.04),
-    new T.Vector3(0.0, 0.70, -0.02),
-    new T.Vector3(0.04, 0.55, -0.02),
-    new T.Vector3(0.08, 0.40, -0.01),
-    new T.Vector3(0.10, 0.20, 0.0),
-    new T.Vector3(0.10, 0.0, 0.01),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.32, -0.04),
+    new T.Vector3(0.0, 0.98, -0.04),
+    new T.Vector3(0.0, 0.78, -0.02),
+    new T.Vector3(0.05, 0.65, -0.02),
+    new T.Vector3(0.09, 0.45, -0.01),
+    new T.Vector3(0.10, 0.22, 0.0),
+    new T.Vector3(0.10, 0.04, 0.01),
   ]));
 
-  // Left intercostal
+  // Right intercostal (-x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(0.0, 1.15, -0.04),
-    new T.Vector3(-0.06, 1.12, -0.02),
-    new T.Vector3(-0.12, 1.10, 0.02),
-    new T.Vector3(-0.14, 1.10, 0.06),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.32, -0.04),
+    new T.Vector3(0.0, 1.24, -0.04),
+    new T.Vector3(-0.06, 1.22, -0.02),
+    new T.Vector3(-0.11, 1.21, 0.02),
+    new T.Vector3(-0.12, 1.20, 0.06),
   ]));
 
-  // Right intercostal
+  // Left intercostal (+x)
   paths.push(buildPath([
-    new T.Vector3(0.0, 1.55, -0.02),
-    new T.Vector3(0.0, 1.30, -0.04),
-    new T.Vector3(0.0, 1.15, -0.04),
-    new T.Vector3(0.06, 1.12, -0.02),
-    new T.Vector3(0.12, 1.10, 0.02),
-    new T.Vector3(0.14, 1.10, 0.06),
+    new T.Vector3(0.0, 1.62, -0.02),
+    new T.Vector3(0.0, 1.32, -0.04),
+    new T.Vector3(0.0, 1.24, -0.04),
+    new T.Vector3(0.06, 1.22, -0.02),
+    new T.Vector3(0.11, 1.21, 0.02),
+    new T.Vector3(0.12, 1.20, 0.06),
   ]));
 
   return paths;
@@ -358,7 +356,7 @@ const PARTICLE_VERT = /* glsl */ `
   void main() {
     vAlpha = 1.0;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aSize * (300.0 / -mvPosition.z);
+    gl_PointSize = clamp(aSize * (300.0 / max(0.15, -mvPosition.z)), 2.0, 48.0);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -371,7 +369,7 @@ const PARTICLE_FRAG = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float alpha = smoothstep(0.5, 0.1, d) * uOpacity * vAlpha;
+    float alpha = smoothstep(0.5, 0.12, d) * uOpacity * vAlpha;
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
@@ -407,7 +405,7 @@ function createParticleSubsystem(
     const pi = i % paths.length;
     pathIndices[i] = pi;
     progressArr[i] = Math.random();
-    sizes[i] = pointSize * (0.6 + Math.random() * 0.8);
+    sizes[i] = pointSize * 0.032 * (0.6 + Math.random() * 0.8);
 
     const tmp = new T.Vector3();
     samplePath(paths[pi], progressArr[i], tmp);
@@ -435,12 +433,14 @@ function createParticleSubsystem(
     vertexShader: PARTICLE_VERT,
     fragmentShader: PARTICLE_FRAG,
     transparent: true,
+    depthTest: false,
     depthWrite: false,
-    blending: T.AdditiveBlending,
+    blending: T.NormalBlending,
   });
 
   const points = new T.Points(geom, material);
   points.frustumCulled = false;
+  points.renderOrder = 5;
 
   return { points, posAttr, progressArr, pathIndices, paths, speed, count, material };
 }
@@ -490,13 +490,15 @@ function createHeartMesh(): T.Mesh {
   const mat = new T.MeshBasicMaterial({
     color: 0xcc2222,
     transparent: true,
-    opacity: 0.55,
-    blending: T.AdditiveBlending,
+    opacity: 0.45,
+    blending: T.NormalBlending,
+    depthTest: false,
     depthWrite: false,
   });
 
   const mesh = new T.Mesh(geom, mat);
-  mesh.position.set(0.05, 1.15, 0.06);
+  mesh.position.set(0.022, 1.305, 0.023);
+  mesh.renderOrder = 4;
   return mesh;
 }
 
@@ -561,7 +563,7 @@ export function createPhysiologySystem(scene: T.Scene) {
   const nerveSub = createParticleSubsystem(
     300,
     nervePaths,
-    new T.Color(0xffffaa),
+    new T.Color(0xf59e0b),
     0.35,
     2.6,
   );

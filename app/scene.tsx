@@ -7,13 +7,26 @@ import {createExplosionLayout} from './explosion-layout';
 import {decodeModelResponse} from './model-download';
 import {PointerTap} from './pointer-tap';
 import {createPhysiologySystem,type PhysiologyMode} from './physiology';
+import type {HandGestures} from './hand-tracking';
 import {SYSTEMS,type Atlas,type SceneState} from './anatomy';
 
-interface Props {atlas:Atlas;state:SceneState;onSelect:(id:string)=>void;onProgress:(n:number)=>void;onError:(s:string)=>void}
+interface Props {
+ atlas:Atlas;
+ state:SceneState;
+ onSelect:(id:string)=>void;
+ onProgress:(n:number)=>void;
+ onError:(s:string)=>void;
+ localFiles?:Map<string,File>|null;
+ handGesturesRef?:{current:HandGestures|null};
+}
 
-export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:Props){
- const host=useRef<HTMLDivElement>(null),latest=useRef(state),select=useRef(onSelect);
- latest.current=state;select.current=onSelect;
+function resolveModelUrl(url:string){
+ return url.startsWith('/')?`.${url}`:url;
+}
+
+export default function AnatomyScene({atlas,state,onSelect,onProgress,onError,localFiles,handGesturesRef}:Props){
+ const host=useRef<HTMLDivElement>(null),latest=useRef(state),select=useRef(onSelect),filesRef=useRef(localFiles);
+ latest.current=state;select.current=onSelect;filesRef.current=localFiles;
  useEffect(()=>{
   const el=host.current!;let disposed=false,frame=0,dirty=true,ready=false,lastView='',lastReset=-1,lastIsolate='',layoutKey='',amount=0;
   let lastState:SceneState|null=null;
@@ -54,26 +67,34 @@ export default function AnatomyScene({atlas,state,onSelect,onProgress,onError}:P
    return best;
   };
 
+  // Shared shader uniforms across all system materials
+  const uCameraPos={value:camera.position};
+  const uTime={value:0};
+  const uGhostMode={value:0.0};
+
   // Enhanced material with Fresnel rim-lighting, X-ray ghosting, and selection glow
   const materialFor=(system:string)=>{
    const isInteg=system==='integumentary';
-   const m=new T.MeshStandardMaterial({color:SYSTEMS.find(s=>s.id===system)?.color??'#aebbb8',metalness:.08,roughness:.53,side:T.DoubleSide,transparent:true,opacity:isInteg?.1:1,depthWrite:!isInteg});
+   const m=new T.MeshStandardMaterial({color:SYSTEMS.find(s=>s.id===system)?.color??'#aebbb8',metalness:.08,roughness:.53,side:T.DoubleSide,transparent:isInteg,opacity:isInteg?.1:1,depthWrite:!isInteg});
    m.onBeforeCompile=shader=>{
     shader.uniforms.partState={value:partTexture};shader.uniforms.selectionState={value:selectionTexture};shader.uniforms.stateWidth={value:width};
-    shader.uniforms.uCameraPos={value:camera.position};
-    shader.uniforms.uTime={value:0};
-    shader.uniforms.uGhostMode={value:0.0};
+    shader.uniforms.uCameraPos=uCameraPos;
+    shader.uniforms.uTime=uTime;
+    shader.uniforms.uGhostMode=uGhostMode;
 
-    shader.vertexShader='attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; uniform vec3 uCameraPos; varying float partVisible; varying float partSelected; varying vec3 vWorldNormal; varying vec3 vWorldPos;\n'+shader.vertexShader;
+    shader.vertexShader='attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; varying float partVisible; varying float partSelected; varying vec3 vWorldNormal; varying vec3 vWorldPos;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec2 stateUv = vec2((partIndex + 0.5) / stateWidth, 0.5); vec4 state = texture2D(partState, stateUv); transformed += state.xyz; partVisible = state.w; partSelected = texture2D(selectionState, stateUv).r;');
-    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWorldNormal = normalize((modelMatrix * vec4(transformedNormal, 0.0)).xyz); vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec3 objN = (modelMatrix * vec4(objectNormal, 0.0)).xyz; float nLen = length(objN); vWorldNormal = nLen > 0.0001 ? objN / nLen : vec3(0.0, 1.0, 0.0); vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 
     shader.fragmentShader='varying float partVisible; varying float partSelected; varying vec3 vWorldNormal; varying vec3 vWorldPos; uniform vec3 uCameraPos; uniform float uTime; uniform float uGhostMode;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif (partVisible < 0.5) discard;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-// Fresnel rim-lighting
-vec3 viewDir = normalize(uCameraPos - vWorldPos);
-float fresnel = pow(1.0 - max(dot(viewDir, vWorldNormal), 0.0), 3.0);
+// Fresnel rim-lighting (safe against zero-length vectors & negative pow base)
+vec3 camDelta = uCameraPos - vWorldPos;
+float camLen = length(camDelta);
+vec3 viewDir = camLen > 0.0001 ? camDelta / camLen : vec3(0.0, 0.0, 1.0);
+float nDotV = clamp(abs(dot(viewDir, normalize(vWorldNormal))), 0.0, 1.0);
+float fresnel = pow(1.0 - nDotV, 3.0);
 vec3 rimColor = vec3(0.55, 0.85, 0.95);
 diffuseColor.rgb += rimColor * fresnel * 0.35;
 
@@ -82,7 +103,6 @@ if (partSelected > 0.5) {
   vec3 selColor = vec3(0.42, 0.85, 0.78);
   float pulse = 0.85 + 0.15 * sin(uTime * 3.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, selColor, 0.7 * pulse);
-  // Add glowing outline effect using fresnel
   diffuseColor.rgb += selColor * fresnel * 0.6 * pulse;
 }
 
@@ -99,8 +119,34 @@ if (uGhostMode > 0.01 && partSelected < 0.5) {
   const physiology=createPhysiologySystem(scene);
 
   let loaded=0;
+  const loadChunkBuffer=async(ci:number):Promise<ArrayBuffer>=>{
+   const chunk=atlas.chunks[ci],canDecompress=typeof DecompressionStream!=='undefined';
+   const local=filesRef.current;
+   if(local){
+    const rawName=chunk.url.split('/').pop()!;
+    const gzName=chunk.gzip?.split('/').pop();
+    const rawFile=local.get(rawName);
+    if(rawFile){const buf=await rawFile.arrayBuffer();if(buf.byteLength===chunk.bytes)return buf;}
+    if(gzName&&canDecompress){
+     const gzFile=local.get(gzName);
+     if(gzFile)return decodeModelResponse(new Response(gzFile),chunk.bytes,true);
+    }
+    throw new Error(`Missing local anatomy file: ${rawName}`);
+   }
+   const hasGzip=!!chunk.gzip&&canDecompress;
+   let response:Response|null=null,compressed=hasGzip;
+   if(hasGzip){
+    try{const r=await fetch(resolveModelUrl(chunk.gzip!),{signal:abort.signal});if(r.ok)response=r;}
+    catch(e){if(abort.signal.aborted)throw e;}
+   }
+   if(!response){
+    compressed=false;
+    response=await fetch(resolveModelUrl(chunk.url),{signal:abort.signal});
+   }
+   return decodeModelResponse(response,chunk.bytes,compressed);
+  };
   const loadChunk=async(ci:number)=>{
-   const chunk=atlas.chunks[ci],compressed=!!chunk.gzip&&typeof DecompressionStream!=='undefined';const response=await fetch(compressed?chunk.gzip!:chunk.url,{signal:abort.signal});const buffer=await decodeModelResponse(response,chunk.bytes,compressed);if(disposed)return;
+   const buffer=await loadChunkBuffer(ci);if(disposed)return;
    const groups=new Map<string,T.BufferGeometry[]>();
    atlas.parts.forEach((p,i)=>{
     if(p.chunk!==ci)return;
@@ -116,14 +162,14 @@ if (uGhostMode > 0.01 && partSelected < 0.5) {
   };
   (async()=>{try{let cursor=0;await Promise.all(Array.from({length:3},async()=>{while(cursor<atlas.chunks.length){const i=cursor++;await loadChunk(i);}}));if(!disposed){ready=true;dirty=true;}}catch(e){if(!disposed)onError(e instanceof Error?e.message:'Could not load the anatomy.');}})();
   const fit=(view:string,extent=0)=>{
-   const aspect=camera.aspect,mobile=el.clientWidth<768,normalDistance=mobile?Math.max(4.5,1.8*el.clientHeight/Math.max(160,el.clientHeight-350)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))):4;
+   const mobile=el.clientWidth<768,normalDistance=mobile?Math.max(4.5,1.8*el.clientHeight/Math.max(160,el.clientHeight-350)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))):4;
    const reservedHeight=mobile?350:270;const availableAspect=Math.max(.35,(el.clientWidth-(mobile?40:340))/Math.max(160,el.clientHeight-reservedHeight));const atlasDistance=Math.max(packingHeight,packingWidth/availableAspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))*(el.clientHeight/Math.max(160,el.clientHeight-reservedHeight))*1.08;
    const distance=T.MathUtils.lerp(normalDistance,Math.max(.2,atlasDistance),extent);if(extent>.8)view='front';
    const direction=view==='front'?new T.Vector3(0,.02,1):view==='back'?new T.Vector3(0,.02,-1):view==='side'?new T.Vector3(1,.02,0):new T.Vector3(.35,.06,1).normalize();
    controls.target.set(extent>.1&&el.clientWidth>767?-packingWidth*.12:0,extent>.1||mobile?.85:.68,0);camera.position.copy(controls.target).addScaledVector(direction,distance);controls.update();dirty=true;
   };
-  const resize=()=>{layoutKey='';lastState=null;renderer.setPixelRatio(Math.min(devicePixelRatio,el.clientWidth<768||el.clientHeight<600?1.5:2));camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight);fit(latest.current.view,amount);};const observer=new ResizeObserver(resize);observer.observe(el);
-  const raycaster=new T.Raycaster(),pointer=new T.Vector2(),tap=new PointerTap(),worldBox=new T.Box3(),hitPoint=new T.Vector3();
+  const resize=()=>{layoutKey='';lastState=null;renderer.setPixelRatio(Math.min(devicePixelRatio,el.clientWidth<768||el.clientHeight<600?1.5:2));camera.aspect=Math.max(.1,el.clientWidth/Math.max(1,el.clientHeight));camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight);fit(latest.current.view,amount);};const observer=new ResizeObserver(resize);observer.observe(el);
+  const raycaster=new T.Raycaster(),pointer=new T.Vector2(),tap=new PointerTap(),worldBox=new T.Box3(),hitPoint=new T.Vector3(),handOffset=new T.Vector3(),handSpherical=new T.Spherical();
   const down=(e:PointerEvent)=>{hover.hidden=true;tap.down(e.pointerId,e.clientX,e.clientY,e.pointerType==='touch'?12:5);};
   const move=(e:PointerEvent)=>{tap.move(e.pointerId,e.clientX,e.clientY);if(e.buttons||amount<.5||e.pointerType==='touch'){hover.hidden=true;return;}const rect=el.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,index=findTarget(x,y,12);hover.hidden=index<0;renderer.domElement.style.cursor=index<0?'grab':'pointer';if(index>=0){hover.textContent=atlas.parts[index].name;hover.style.left=`${Math.max(8,Math.min(x+14,el.clientWidth-260))}px`;hover.style.top=`${Math.max(8,Math.min(y+18,el.clientHeight-55))}px`;}};
   const cancel=(e:PointerEvent)=>tap.cancel(e.pointerId);
@@ -134,32 +180,42 @@ if (uGhostMode > 0.01 && partSelected < 0.5) {
    if(found<0&&amount>.45)found=findTarget(e.clientX-rect.left,e.clientY-rect.top,e.pointerType==='touch'?24:16);if(found>=0){hover.hidden=true;select.current(atlas.parts[found].id);}
   };
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',cancel);
-  const clock=new T.Clock();let lastExtent=-1,elapsedTime=0;
+  const clock=new T.Clock();let lastExtent=-1,elapsedTime=0,lastGhost=false;
   const animate=()=>{
    if(disposed)return;frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),s=latest.current;
    elapsedTime+=dt;
 
-   // Update shader time uniform for animation effects
-   mats.forEach(m=>{
-    if(m instanceof T.MeshStandardMaterial && (m as T.MeshStandardMaterial & {userData?:{shader?:{uniforms:{uTime:{value:number};uGhostMode:{value:number}}}}}).userData?.shader){
-     // This path won't work easily with onBeforeCompile; we handle it below
-    }
-   });
+   const ghost=!!s.ghostMode;
+   uTime.value=elapsedTime;
+   uGhostMode.value=ghost?1.0:0.0;
+   if(ghost!==lastGhost){
+    mats.forEach((m,id)=>{
+     const isInteg=id==='integumentary';
+     m.transparent=isInteg||ghost;
+     m.depthWrite=!isInteg&&!ghost;
+    });
+    lastGhost=ghost;
+    dirty=true;
+   }
 
-   // Update ghost mode and time on all materials via their compiled shaders
-   // The onBeforeCompile approach modifies the shader at compile time, so we need
-   // to update the uniforms on the material's shader directly
-   scene.traverse(o=>{
-    if(o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial){
-     const m=o.material as T.MeshStandardMaterial & {__shader?:{uniforms:{uTime:{value:number};uGhostMode:{value:number};uCameraPos:{value:T.Vector3}}}};
-     const sh=m.__shader;
-     if(sh){
-      sh.uniforms.uTime.value=elapsedTime;
-      sh.uniforms.uGhostMode.value=s.ghostMode?1.0:0.0;
-      sh.uniforms.uCameraPos.value=camera.position;
-     }
+   // Apply hand gestures (orbit rotation & zoom) when active
+   const hg=s.handControl?handGesturesRef?.current:null;
+   if(hg&&hg.active){
+    const dead=0.14;
+    const rx=Math.abs(hg.rotation.x)>dead?hg.rotation.x:0;
+    const ry=Math.abs(hg.rotation.y)>dead?hg.rotation.y:0;
+    const gz=Math.abs(hg.zoom)>0.05?hg.zoom:0;
+    if(rx!==0||ry!==0||gz!==0){
+     handOffset.copy(camera.position).sub(controls.target);
+     handSpherical.setFromVector3(handOffset);
+     handSpherical.theta-=rx*1.4*dt;
+     handSpherical.phi=T.MathUtils.clamp(handSpherical.phi+ry*1.0*dt,0.15,controls.maxPolarAngle);
+     handSpherical.radius=T.MathUtils.clamp(handSpherical.radius*(1-gz*1.2*dt),controls.minDistance,controls.maxDistance);
+     handOffset.setFromSpherical(handSpherical);
+     camera.position.copy(controls.target).add(handOffset);
+     dirty=true;
     }
-   });
+   }
 
    // Update physiology system
    const physMode:PhysiologyMode=s.physiologyMode??'off';
@@ -199,15 +255,6 @@ if (uGhostMode > 0.01 && partSelected < 0.5) {
    if(dirty){renderer.render(scene,camera);targets=[];if(amount>.45){const hasSolid=atlas.parts.some((p,i)=>p.system!=='integumentary'&&data[i*4+3]>.5);atlas.parts.forEach((p,i)=>{if(data[i*4+3]<.5||(hasSolid&&p.system==='integumentary'))return;let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;for(let corner=0;corner<8;corner++){projected.set(p.bounds[(corner&1)?1:0][0]+data[i*4],p.bounds[(corner&2)?1:0][1]+data[i*4+1],p.bounds[(corner&4)?1:0][2]+data[i*4+2]).project(camera);const x=(projected.x+1)*el.clientWidth/2,y=(1-projected.y)*el.clientHeight/2;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}projected.copy(centers[i]).add(new T.Vector3(data[i*4],data[i*4+1],data[i*4+2])).project(camera);if(projected.z< -1||projected.z>1)return;targets.push({index:i,x:(projected.x+1)*el.clientWidth/2,y:(1-projected.y)*el.clientHeight/2,left,right,top,bottom});});}dirty=false;}
 
   };
-
-  // Hook into onBeforeCompile to capture shader references for runtime uniform updates
-  mats.forEach(m=>{
-   const orig=m.onBeforeCompile;
-   m.onBeforeCompile=(shader:Parameters<typeof orig>[0],r:T.WebGLRenderer)=>{
-    orig.call(m,shader,r);
-    (m as T.MeshStandardMaterial & {__shader?:typeof shader}).__shader=shader;
-   };
-  });
 
   animate();
   const contextLost=(e:Event)=>{e.preventDefault();onError('The 3D session was paused by your device. Reload to continue.');};renderer.domElement.addEventListener('webglcontextlost',contextLost);

@@ -1,0 +1,84 @@
+Human Atlas — Copyright, Attribution & Third-Party Notices
+==============================================================
+
+1. Derivative Author & Maintainer
+--------------------------------
+Maintained, extended, and packaged for Android by:
+  Name:     Shivdatt Kumar
+  Email:    iamshivdattkumar@gmail.com
+  LinkedIn: https://www.linkedin.com/in/shivdatt-kumar-1b1361434?utm_source=share_via&utm_content=profile&utm_medium=member_android
+
+Additions and modifications in this repository include:
+  - Live physiology simulations (cardiovascular, respiratory, nervous systems)
+  - X-ray ghost mode and Fresnel rim-lighting shader enhancements
+  - Deep organ inspector (tissue layers, cellular details, physiological mechanisms)
+  - Webcam skin-color / motion hand-gesture controls
+  - Standalone IIFE / offline folder-loading support and PWA manifest/service worker
+  - Android WebView application wrapper using WebViewAssetLoader
+
+2. Original Upstream Software Attribution (MIT License)
+-------------------------------------------------------
+This project is derived from and inspired by the open-source "Human Atlas"
+repository by ashemag:
+  Repository: https://github.com/ashemag/human-atlas
+  Copyright:  Copyright (c) 2026 ashemag
+  License:    MIT License (see LICENSE)
+
+3. 3D Anatomy Dataset Attribution (CC BY 4.0 International)
+----------------------------------------------------------
+All anatomical meshes and FMA concept hierarchies are sourced from:
+  Dataset:     BodyParts3D 4.0 (Adult Male Reference Anatomy)
+  Copyright:   © The Database Center for Life Science (DBCLS)
+  License:     Creative Commons Attribution 4.0 International (CC BY 4.0)
+               https://creativecommons.org/licenses/by/4.0/
+  License URL: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+  Archive:     https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+  Citation:    Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K.
+               BodyParts3D: 3D structure database for anatomical concepts.
+               Nucleic Acids Research. 2009;37(Database issue):D782-D785.
+               https://doi.org/10.1093/nar/gkn613
+
+Notice of Adaptations (required by CC BY 4.0):
+  - Axes and units converted from millimeters/Z-up to meters/Y-up and centered on stage.
+  - Meshes simplified with meshoptimizer using a 0.2% relative error bound per structure.
+  - Vertex normals quantized to signed 16-bit integers and packed into binary chunks.
+  - Display system groupings, colors, and educational descriptions curated for the viewer.
+  - For Android APK packaging, uncompressed .bin chunks are bundled directly without .gz duplicates.
+  - Full adaptation details are documented in public/ATTRIBUTION.md.
+
+BodyParts3D / DBCLS and the upstream Human Atlas authors do not endorse this
+derivative distribution.
+
+4. Third-Party Open-Source Dependencies
+---------------------------------------
+The original license and copyright notices of all third-party libraries remain
+with their respective owners:
+
+  Web Runtime & UI Libraries:
+  - react, react-dom (19.2.6) — MIT License
+  - three (0.159.0) — MIT License
+  - @base-ui/react (1.7.0) — MIT License
+  - @shadcn/react (0.3.0), shadcn (4.18.0) — MIT License
+  - cmdk (1.1.1) — MIT License
+  - class-variance-authority (0.7.1) — Apache License 2.0
+  - clsx (2.1.1), tailwind-merge (3.6.0) — MIT License
+  - lucide-react (1.31.0) — ISC License
+  - date-fns, embla-carousel-react, input-otp, react-day-picker,
+    react-resizable-panels, recharts, tw-animate-css, vinext — MIT License
+
+  Build & Validation Tooling:
+  - vite (8.0.13), @vitejs/plugin-react, tailwindcss, @tailwindcss/postcss,
+    meshoptimizer, oxfmt, oxlint — MIT License
+  - typescript (5.9.3) — Apache License 2.0
+
+  Android Wrapper Dependencies:
+  - androidx.appcompat:appcompat:1.7.0 — Apache License 2.0
+  - androidx.webkit:webkit:1.13.0 — Apache License 2.0
+  - androidx.core:core:1.16.0 — Apache License 2.0
+  - Android Gradle Plugin & Kotlin Standard Library — Apache License 2.0
+
+5. Educational & Medical Disclaimer
+-----------------------------------
+This application is strictly an educational and visual anatomical reference.
+It is NOT a diagnostic, clinical, or surgical tool, and should not be used for
+medical advice or clinical decision-making.

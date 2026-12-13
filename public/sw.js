@@ -1,6 +1,6 @@
 // Service Worker for Human Atlas PWA
 const CACHE_NAME = 'human-atlas-v1';
-const PRECACHE_URLS = ['/', '/favicon.svg'];
+const PRECACHE_URLS = ['./', './favicon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

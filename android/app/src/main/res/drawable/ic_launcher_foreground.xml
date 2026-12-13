@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- "A" letter centered in the safe zone (inset 18dp from each edge) -->
+    <path
+        android:fillColor="#887454"
+        android:pathData="M54,68 L54,68
+            M42.5,66 L47,50 L61,50 L65.5,66 L60,66 L59,62 L49,62 L48,66 Z
+            M50,58 L58,58 L54,44 Z"/>
+</vector>

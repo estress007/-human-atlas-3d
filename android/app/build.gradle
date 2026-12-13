@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.humananatlas.atlas'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "app.humananatlas.atlas"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Don't compress web assets — WebView needs to read them directly
+    aaptOptions {
+        noCompress 'json', 'bin', 'js', 'css', 'html', 'svg', 'gz'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'androidx.core:core:1.16.0'
+
+    // Force consistent Kotlin stdlib to avoid duplicate class errors
+    // (kotlin-stdlib 1.8+ merged jdk7/jdk8 modules)
+    constraints {
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22') {
+            because 'kotlin-stdlib 1.8+ includes jdk7 classes'
+        }
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22') {
+            because 'kotlin-stdlib 1.8+ includes jdk8 classes'
+        }
+    }
+}

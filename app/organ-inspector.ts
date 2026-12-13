@@ -860,6 +860,24 @@ export const INSPECTABLE_ORGANS: string[] = [
   "Liver",
 ];
 
+const FALLBACK_KEYWORDS: [RegExp, string][] = [
+  [/\bheart\b|\bventricle\b|\batrium\b|\bmyocard|\bpericard/, "heart"],
+  [/\blung\b|\bbronch|\bpulmonary lobe/, "lung"],
+  [/\bkidney\b|\brenal\b/, "kidney"],
+  [/\bbrain\b|\bcerebr|\bcerebell|\bbrainstem|\bhippocamp|\bthalam/, "brain"],
+  [/\bstomach\b|\bgastric\b/, "stomach"],
+  [/\bliver\b|\bhepatic\b/, "liver"],
+];
+
+function resolveInspection(organName: string): OrganInspection | null {
+  const key = organName.toLowerCase().trim();
+  if (ORGAN_DATA[key]) return ORGAN_DATA[key];
+  for (const [pattern, target] of FALLBACK_KEYWORDS) {
+    if (pattern.test(key)) return ORGAN_DATA[target] ?? null;
+  }
+  return null;
+}
+
 /**
  * Retrieve detailed inspection data for a given organ.
  * Matching is case-insensitive and supports common aliases
@@ -869,8 +887,7 @@ export const INSPECTABLE_ORGANS: string[] = [
  * @returns The OrganInspection data, or null if no data is available.
  */
 export function getOrganInspection(organName: string): OrganInspection | null {
-  const key = organName.toLowerCase().trim();
-  return ORGAN_DATA[key] ?? null;
+  return resolveInspection(organName);
 }
 
 /**
@@ -881,5 +898,5 @@ export function getOrganInspection(organName: string): OrganInspection | null {
  * @returns true if inspection data exists for the given organ name.
  */
 export function hasInspection(organName: string): boolean {
-  return organName.toLowerCase().trim() in ORGAN_DATA;
+  return resolveInspection(organName) !== null;
 }

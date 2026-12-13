@@ -298,6 +298,12 @@ export function createHandTracker(): HandTracker {
       if (disposed) return;
       if (running) return;
 
+      // Check secure camera API availability before creating DOM nodes.
+      if (!navigator.mediaDevices?.getUserMedia) {
+        gestures = createDefaultGestures();
+        return;
+      }
+
       // Create video element.
       videoElement = document.createElement("video");
       videoElement.setAttribute("autoplay", "");
@@ -315,6 +321,9 @@ export function createHandTracker(): HandTracker {
       const ctx = canvasElement.getContext("2d", { willReadFrequently: true });
       if (!ctx) {
         // Extremely unlikely, but handle gracefully.
+        videoElement.remove();
+        videoElement = null;
+        canvasElement = null;
         gestures = createDefaultGestures();
         return;
       }
@@ -331,12 +340,17 @@ export function createHandTracker(): HandTracker {
           audio: false,
         });
       } catch {
-        // Permission denied or no camera — silently degrade.
+        // Permission denied or no camera — clean up elements and silently degrade.
+        videoElement.remove();
+        videoElement = null;
+        canvasElement = null;
+        canvasCtx = null;
         gestures = createDefaultGestures();
         return;
       }
 
       videoElement.srcObject = stream;
+      void videoElement.play().catch(() => {});
 
       // Wait for the video to be ready before starting the detection loop.
       await new Promise<void>((resolve) => {

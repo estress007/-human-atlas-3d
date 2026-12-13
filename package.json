@@ -2,6 +2,7 @@
   "name": "anatomy-studio",
   "version": "0.1.0",
   "private": true,
+  "author": "Shivdatt Kumar <iamshivdattkumar@gmail.com>",
   "engines": {
     "node": ">=22.13.0"
   },

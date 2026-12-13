@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="atlas_dark">#263b48</color>
+    <color name="studio_bg">#f3f4f4</color>
+    <color name="atlas_accent">#458a85</color>
+    <color name="white">#FFFFFF</color>
+    <color name="transparent">#00000000</color>
+</resources>
